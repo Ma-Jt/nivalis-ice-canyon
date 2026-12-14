@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#061827">
+<title>霜弧 · NIVALIS 07</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="world" aria-label="霜弧冰原，可拖动环视，按数字 2 驾驶探测车"></canvas>
+<div class="shade"></div>
+<svg width="0" height="0" style="position:fixed" fill="none" aria-hidden="true">
+<defs>
+<symbol id="mount" viewBox="0 0 36 36"><path d="M1 27 18 3l16 24H1Zm8-1L21 8m-7 18 8-11 8 12M6 21l11-3 5 4 5-1M10 31h16m-12 3h8" stroke-width="1.15"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 10v4m4-9v14m5-17v20m5-15v10m4-7v4"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-13v16m5-10 5 5m0-5-5 5"/></symbol>
+<symbol id="view" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="plane" viewBox="0 0 24 24"><path d="m2 11 19-8-7 19-3-9-9-2Zm9 2L21 3"/></symbol>
+<symbol id="drive" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.7"/><circle cx="12" cy="12" r="2"/><path d="M3 11q9-4 18 0M3 13q7 0 7 8m4 0q0-8 7-8"/></symbol>
+<symbol id="snow" viewBox="0 0 24 24"><path d="M12 2v20M3 7l18 10m0-10L3 17M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1m0-4-4-1 1-4M6 19l1-4-4-1"/></symbol>
+<symbol id="meteor" viewBox="0 0 24 24"><path d="m7.6 10 1.8 4.4 4.6 1.9-4.6 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.9Z"/><path d="m11.8 10.9 8.7-8.7M9.1 7.6l5.3-5.3m.7 11.5 6.6-6.6"/></symbol>
+<symbol id="radiant" viewBox="0 0 24 24"><path d="m11.5 7 1.7 4.5 4.3 1.6-4.3 1.6-1.7 4.4-1.6-4.4-4.4-1.6 4.4-1.6Zm3.9 2.3 6.3-6.5M3.1 7.5 8.4 2.2m8.7 19.3 4.5-4.6m-19 2.9h4m-2-2v4"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20.5 15A9 9 0 0 1 9 3.5 9 9 0 1 0 20.5 15ZM17 3v5m-2.5-2.5h5"/></symbol>
+<symbol id="scan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="shot" viewBox="0 0 24 24"><path d="M3 6.7h4L9 4h6l2 2.7h4q1.5 0 1.5 1.8v10q0 1.5-1.5 1.5H3q-1.5 0-1.5-1.5v-10q0-1.8 1.5-1.8Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9z"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1" fill="currentColor"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><path d="M8.7 7.6c0-5.2 7.9-5.2 7.9-.5 0 3.7-4.6 3.6-4.6 7.2M12 19.6v.1" stroke-width="2"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+</defs></svg>
+<div id="hud">
+<header>
+<div id="mark"><svg><use href="#mount"/></svg><b>霜弧</b><span>NIVALIS</span><i>/</i><span>07</span></div>
+<nav id="tools" class="pill" aria-label="工具">
+<button id="audioBtn" title="环境声 M" aria-label="环境声" aria-pressed="false"><svg><use href="#mute"/></svg></button>
+<button id="eyeBtn" title="隐藏界面 H" aria-label="隐藏界面"><svg><use href="#view"/></svg></button>
+<button id="helpBtn" title="操作说明 ?" aria-label="操作说明"><svg><use href="#help"/></svg></button>
+<button id="fullBtn" title="全屏 F" aria-label="全屏"><svg><use href="#full"/></svg></button>
+</nav>
+</header>
+<div id="readout"><div><span id="speed">00</span> km/h <i></i><span id="heading">000°</span> <span id="bearing">N</span></div><p id="place">冰桥前湾</p></div>
+<footer>
+<div id="tips"></div>
+<nav id="deck" class="pill" aria-label="探索方式">
+<button id="freeBtn" title="自由漫游 1" aria-pressed="true"><svg><use href="#plane"/></svg><span>漫游</span></button>
+<button id="driveBtn" title="驾驶探测车 2"><svg><use href="#drive"/></svg><span>驾驶</span></button>
+<button id="tourBtn" title="自动巡航 T"><svg><use href="#play"/></svg><span>巡航</span></button>
+<em></em>
+<button id="scanBtn" title="扫描冰面 E"><svg><use href="#scan"/></svg><span>扫描</span></button>
+<div id="weather" class="picker">
+<button id="snowBtn" title="选择降雪强度，N 循环切换" aria-label="降雪强度，小雪" aria-haspopup="menu" aria-expanded="false" aria-controls="snowMenu" data-level="1"><svg><use href="#snow"/></svg><span>小雪</span><svg class="caret" viewBox="0 0 12 12"><path d="m2 8 4-4 4 4"/></svg></button>
+<div id="snowMenu" role="menu" aria-label="降雪强度" hidden>
+<div class="pickerTitle">降雪强度<kbd>N</kbd></div>
+<button role="menuitemradio" aria-checked="false" tabindex="-1"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>不下雪</button>
+<button role="menuitemradio" aria-checked="true" tabindex="-1"><svg viewBox="0 0 24 24"><use href="#snow"/></svg>小雪</button>
+<button role="menuitemradio" aria-checked="false" tabindex="-1"><svg viewBox="0 0 24 24"><use href="#snow" x="0" y="3" width="16" height="16"/><use href="#snow" x="13" y="0" width="11" height="11"/><use href="#snow" x="12" y="14" width="10" height="10"/></svg>中雪</button>
+<button role="menuitemradio" aria-checked="false" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M3 7h10a3 3 0 1 0-3-3M1 12h18a3 3 0 1 1-3 3M4 17h5a2.5 2.5 0 1 1-2.5 2.5"/></svg>暴雪</button>
+</div>
+</div>
+<div class="picker">
+<button id="meteorBtn" title="选择流星雨，Y 循环切换" aria-label="流星雨，关闭" aria-haspopup="menu" aria-expanded="false" aria-controls="meteorMenu" data-level="0"><svg><use href="#meteor"/></svg><span>流星雨</span><svg class="caret" viewBox="0 0 12 12"><path d="m2 8 4-4 4 4"/></svg></button>
+<div id="meteorMenu" role="menu" aria-label="流星雨" hidden>
+<div class="pickerTitle">流星雨<kbd>Y</kbd></div>
+<button role="menuitemradio" aria-checked="true" tabindex="-1"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>关闭</button>
+<button role="menuitemradio" aria-checked="false" tabindex="-1"><svg viewBox="0 0 24 24"><use href="#meteor"/></svg>小流星雨</button>
+<button role="menuitemradio" aria-checked="false" tabindex="-1"><svg viewBox="0 0 24 24"><use href="#radiant"/></svg>超级流星雨爆发</button>
+</div>
+</div>
+<button id="nightBtn" title="切换极夜 L" aria-label="极夜" aria-pressed="false"><svg><use href="#moon"/></svg><span>极夜</span></button>
+<em></em>
+<button id="resetBtn" title="回到起点 R" aria-label="复位"><svg><use href="#home"/></svg></button>
+<button id="photoBtn" title="保存无界面照片 P" aria-label="拍照"><svg><use href="#shot"/></svg></button>
+</nav>
+</footer>
+</div>
+<div id="scanHUD"><div><span>07　/　LIDAR</span><span id="percent"></span></div><div class="line"><i></i></div><div id="region"></div></div>
+<canvas id="radar" width="248" height="248"></canvas>
+<div id="toast" role="status"></div>
+<div id="touch"><div id="stick"><i></i></div><button id="touchScan" title="扫描"><svg><use href="#scan"/></svg></button></div>
+<div id="flash"></div>
+<dialog id="manual">
+<div class="top"><svg><use href="#mount"/></svg><b>探索指南</b><button id="closeBtn" aria-label="关闭"><svg><use href="#cross"/></svg></button></div>
+<p>穿过北面的冰桥，驶向开阔的星环湖。想先看一遍路线，可以选择「巡航」。</p>
+<dl>
+<dt>漫游　1</dt><dd>拖动环视，WASD 平移，滚轮前后移动，Q / 空格下降和升高。</dd>
+<dt>驾驶　2</dt><dd>点击探测车即可上车。W / S 前进和倒车，A / D 转向，Shift 加速，空格刹车。拖动环顾，滚轮调整跟车距离。</dd>
+<dt>巡航　T</dt><dd>从起点自动穿越冰桥。移动或拖动可随时接手。</dd>
+<dt>探测　E</dt><dd>发出激光扫描波。点天空召唤流星，点冰面或冰壁听回声。</dd>
+<dt>降雪　N</dt><dd>点击雪花选择不下雪、小雪、中雪或暴雪。按 N 循环切换，暴雪时强风会遮挡远景。</dd>
+<dt>流星雨　Y</dt><dd>按 Y 循环切换关闭、小流星雨和超级流星雨爆发。向上拖动画面看星空，暴雪会遮住流星。</dd>
+<dt>触控</dt><dd>左侧摇杆移动，右侧拖动看向四周，双指缩放。</dd>
+</dl>
+<div class="keys">P 拍照　H 隐藏界面　M 声音　F 全屏<br>N 降雪　Y 流星雨　L 极夜　R 复位　Esc 返回</div>
+</dialog>
+<div id="loading"><svg><use href="#mount"/></svg><strong>霜弧</strong><span id="loadText">NIVALIS　 /　 07</span></div>
+<script type="module">/*JS*/</script>
+</body>
+</html>

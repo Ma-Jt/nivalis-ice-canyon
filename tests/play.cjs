@@ -1,0 +1,78 @@
+const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright')
+const {pathToFileURL}=require('url'),{resolve}=require('path'),check=require('assert').strict
+const mobile=process.argv.includes('mobile'),runTour=process.argv.includes('tour')
+const path=process.env.SHOTS||require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'nivalis-'))
+console.log('Captures',path)
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']})
+ try {
+ const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:810},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1,acceptDownloads:true})
+ const p=await context.newPage(),errors=[]
+ p.on('pageerror',e=>{console.log('ERROR',e.stack);errors.push(e.message)})
+ p.on('console',m=>{if(['error','warning'].includes(m.type())){console.log(m.text().slice(0,1280));if(m.type()==='error')errors.push(m.text())}})
+ const shot=async(name)=>{
+   check.ok(await p.evaluate(()=>Object.values(ice.ctrl.view).every(Number.isFinite)&&Object.values(ice.ctrl.car).every(Number.isFinite)),'finite pose '+name)
+   console.log(name,await p.evaluate(()=>{let {ctrl,stats}=ice;return [ctrl.mode,...['x','z','yaw'].map(k=>ctrl.car[k].toFixed(3)),...Object.values(ctrl.view).map(x=>x.toFixed(3)),ctrl.scan.toFixed(1),stats().frames]}))
+   await p.screenshot({path:path+'/'+name+'.png',timeout:25000})
+ }
+ const key=name=>p.keyboard.press(name)
+ const act=selector=>p.locator(selector).click({timeout:4000})
+ const wait=ms=>p.waitForTimeout(ms)
+ const until=cond=>p.waitForFunction(cond,null,{timeout:17000})
+ await p.goto(pathToFileURL(resolve('index.html')).href+'?qa')
+ await until(()=>window.ice&&ice.stats().frames>6);await wait(570)
+ if(runTour){
+   await act('#tourBtn')
+   for(let t of [2.6,6,10.4,13.7,15.9,18.4,21.8,25.85]){
+      await until('ice.ctrl.tourTime>='+t);await shot('tour'+t)
+   }
+   await until(()=>ice.ctrl.mode==='free'&&ice.ctrl.tourTime>26.9);await wait(550);await shot('tour-end')
+   check.equal(await p.evaluate(()=>ice.ctrl.mode),'free')
+   await p.keyboard.down('w');await wait(640);await p.keyboard.up('w');check.ok(await p.evaluate(()=>ice.ctrl.view.z<-113))
+ }else if(mobile){
+   await shot('phone')
+   await p.tap('#driveBtn');await wait(1840);await shot('phone-drive')
+   let cd=await context.newCDPSession(p),rect=await p.locator('#stick').boundingBox()
+   const point={x:rect.x+46,y:rect.y+6}
+   await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]})
+   await wait(860)
+   await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+   check.ok(await p.evaluate(()=>ice.ctrl.car.z<-1.5))
+   await p.setViewportSize({width:844,height:390});await wait(600);await shot('phone-wide')
+   await p.tap('#touchScan');await wait(1080);await shot('phone-scan')
+ }else {
+   await shot('game')
+   await p.mouse.move(611,338);await p.mouse.down();await p.mouse.move(770,360,{steps:10});await p.mouse.up()
+   check.ok(await p.evaluate(()=>ice.ctrl.view.yaw>.18))
+   await p.mouse.wheel(0,-96);await wait(820)
+   check.ok(await p.evaluate(()=>ice.ctrl.view.z<17))
+   await key('r');await act('#audioBtn');await act('#audioBtn')
+   await key('n');await key('l');await wait(1470);await shot('night')
+   await key('n');await key('l')
+   await p.mouse.click(891,556);await wait(2100)
+   check.equal(await p.evaluate(()=>ice.ctrl.mode),'drive')
+   await shot('drive')
+   await act('#scanBtn');await wait(1450);await shot('lidar')
+   await until(()=>ice.ctrl.scan<0)
+   await p.keyboard.down('w')
+   await until(()=>ice.ctrl.car.z<-32);await shot('go')
+   await until(()=>ice.ctrl.car.z<-47);await key('e')
+   await until(()=>ice.ctrl.car.z<-56);await shot('pass')
+   await until(()=>ice.ctrl.car.z<-87)
+   await p.keyboard.up('w');await p.keyboard.down('Space');await wait(360);await p.keyboard.up('Space')
+   await shot('reach')
+   await p.keyboard.down('d');await wait(740);await p.keyboard.up('d')
+   await p.keyboard.down('s');await wait(1100);await p.keyboard.up('s')
+   check.ok(await p.evaluate(()=>ice.ctrl.car.yaw>.24&&ice.ctrl.car.speed<-2))
+   await key('1');await key('h');await wait(600)
+   const [dl]=await Promise.all([p.waitForEvent('download',{timeout:10000}),key('p')])
+   await dl.saveAs(path+'/photo.png');await key('h');await key('r');await act('#helpBtn')
+   await wait(350);await shot('manual');await key('Escape');await wait(340)
+   check.ok(await p.evaluate(()=>!ice.ctrl.paused))
+   await key('t');await wait(1500);await p.keyboard.down('w');await wait(640);await p.keyboard.up('w')
+   check.equal(await p.evaluate(()=>ice.ctrl.mode),'drive')
+ }
+ check.deepEqual(errors,[])
+ console.log('PASS')
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1})

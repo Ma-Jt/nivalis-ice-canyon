@@ -1,0 +1,35 @@
+// Verify a single copied file offline, without any QA hooks or adjacent assets.
+const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright')
+const {pathToFileURL}=require('url'),{resolve,join}=require('path'),check=require('assert').strict
+const fs=require('node:fs')
+const dir=fs.mkdtempSync(join(require('node:os').tmpdir(),'nivalis-offline-'))
+const copy=join(dir,'霜弧 07.html')
+fs.copyFileSync(resolve('index.html'),copy)
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']})
+ try{
+ const context=await browser.newContext({offline:true,viewport:{width:1600,height:900},acceptDownloads:true})
+ const page=await context.newPage(),err=[],external=[]
+ page.on('pageerror',e=>err.push(e.message))
+ page.on('console',m=>{if(m.type()==='error')err.push(m.text().slice(0,480))})
+ page.on('request',r=>{if(/^https?:/.test(r.url()))external.push(r.url())})
+ await page.goto(pathToFileURL(copy).href)
+ await page.waitForSelector('#loading.done',{state:'hidden'})
+ await page.waitForTimeout(880)
+ check.ok(await page.evaluate(()=>document.getElementById('loading').classList.contains('done')&&!window.ice))
+ await page.screenshot({path:join(dir,'first.png')})
+ await page.click('#driveBtn')
+ await page.keyboard.down('w');await page.waitForTimeout(3200);await page.keyboard.up('w')
+ check.ok(await page.evaluate(()=>Number(document.getElementById('speed').textContent)>0))
+ await page.click('#scanBtn');await page.waitForTimeout(1360)
+ await page.screenshot({path:join(dir,'scan.png')})
+ check.ok(await page.evaluate(()=>Number.parseInt(document.getElementById('percent').textContent)>0))
+ const [dl]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.keyboard.press('p')])
+ await dl.saveAs(join(dir,'snapshot.png'))
+ const file=fs.readFileSync(join(dir,'snapshot.png'))
+ console.log('Offline photo',file.readUInt32BE(16),file.readUInt32BE(20))
+ check.ok(file.length>500000)
+ check.deepEqual(err,[]);check.deepEqual(external,[])
+ console.log('PASS',dir)
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

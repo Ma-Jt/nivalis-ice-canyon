@@ -1,0 +1,36 @@
+const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright')
+const {pathToFileURL}=require('url'),{resolve}=require('path'),check=require('assert').strict
+const path=process.env.SHOTS||require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'nivalis-'))
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']})
+ try {
+ const p=await browser.newPage({viewport:{width:1280,height:720}})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.stack))
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,550))})
+ await p.goto(pathToFileURL(resolve('index.html')).href+'?qa')
+ await p.waitForFunction(()=>window.ice&&ice.stats().frames>15&&document.elementFromPoint(440,64).id==='world')
+ const key=k=>p.keyboard.press(k)
+ const shot=async n=>{await p.waitForTimeout(410);await p.screenshot({path:path+'/'+n+'.png'});check.ok(await p.evaluate(()=>Object.values(ice.ctrl.view).every(Number.isFinite)))}
+ console.log('Video',await p.evaluate(()=>['video/mp4','video/mp4;codecs="avc1.640028,mp4a.40.2"','video/mp4;codecs=avc1.42E028,mp4a.40.2','video/mp4;codecs=avc1,opus'].map(m=>[m,MediaRecorder.isTypeSupported(m)])))
+ await p.mouse.click(440,64);check.ok(await p.evaluate(()=>ice.ctx.uniforms.meteor.value<1))
+ await p.mouse.click(540,595);check.ok(await p.evaluate(()=>ice.ctx.uniforms.echoTime.value<1))
+ await p.evaluate(()=>Object.assign(ice.ctrl.view,{yaw:Math.PI,pitch:0}));await shot('south')
+ await key('r');await key('2');await p.waitForTimeout(2150)
+ await p.mouse.move(47,376);await p.mouse.down();await p.mouse.move(1206,410,{steps:38});await p.mouse.up()
+ await p.waitForTimeout(670);await shot('face')
+ await key('r');await key('2');await p.waitForTimeout(1420)
+ await p.evaluate(()=>{Object.assign(ice.ctrl.car,{x:0,z:-49,yaw:Math.PI/2});Object.assign(ice.ctrl.view,{x:-5,y:3,z:-49,yaw:Math.PI/2,pitch:-.05})})
+ await p.keyboard.down('w');await p.waitForTimeout(2950);await p.keyboard.up('w');await shot('contact')
+ const x=await p.evaluate(()=>ice.ctrl.car.x);console.log('Stopped at',x);check.ok(x<7&&x>2)
+ await p.keyboard.down('s');await p.waitForTimeout(1780);await p.keyboard.up('s')
+ check.ok(await p.evaluate(()=>ice.ctrl.car.x<1))
+ await key('r');await key('2');await p.waitForTimeout(1430)
+ await p.evaluate(()=>{Object.assign(ice.ctrl.car,{x:0,z:-49,yaw:0});Object.assign(ice.ctrl.view,{x:0,y:3,z:-40,yaw:0,pitch:-.05})})
+ await p.keyboard.down('d');await p.waitForTimeout(11600);await p.keyboard.up('d')
+ await shot('orbit')
+ await key('r');await key('f');await p.waitForTimeout(400)
+ console.log('Full screen',await p.evaluate(()=>!!document.fullscreenElement))
+ check.deepEqual(errors,[]);console.log('PASS')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
