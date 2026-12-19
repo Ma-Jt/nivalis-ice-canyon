@@ -1,0 +1,42 @@
+name: Publish v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'Ma-Jt/nivalis-ice-canyon' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the finished file and publish the first stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'v1.0.0 already exists. Leaving it intact.'
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 3 -H 'Accept: application/vnd.github.raw+json' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/docs/index.html?ref=$GITHUB_SHA" > 'Nivalis.html'
+          echo '09a6bb35f6dfce580dcbb17c20c6e26225fac964629fe5cff74be15e62cf2449  Nivalis.html' | sha256sum --check
+          cat > notes.md <<'NOTES'
+          **[Nivalis.html](https://github.com/Ma-Jt/nivalis-ice-canyon/releases/download/v1.0.0/Nivalis.html)**（2.2 MiB）
+          
+          双击文件，在支持 WebGL 2 的浏览器中打开，可断网使用。
+          
+          驾驶六轮探测车沿冰壁驶向湖面，发出扫描波，或停在冰桥下等一场流星雨。
+          
+          [在线试玩](https://ma-jt.github.io/nivalis-ice-canyon/)　·　[图文介绍](https://github.com/Ma-Jt/nivalis-ice-canyon#readme)
+          
+          <details><summary>SHA-256</summary>
+          
+          `09a6bb35f6dfce580dcbb17c20c6e26225fac964629fe5cff74be15e62cf2449`
+          
+          </details>
+          NOTES
+          gh release create v1.0.0 'Nivalis.html' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title '霜弧 · Nivalis 冰谷观测站 · v1.0.0' --notes-file notes.md
